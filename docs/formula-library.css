@@ -1,0 +1,54 @@
+.formula-dashboard{margin-bottom:24px}
+.formula-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.formula-report-grid{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:12px}
+.formula-chapter-bars{margin-top:10px;display:grid;gap:5px}
+.formula-bar-row{display:grid;grid-template-columns:3.3em minmax(0,1fr) 3.2em;align-items:center;gap:7px;font-size:.82rem}
+.formula-bar-row>span{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.formula-day-chart{min-height:102px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:end;margin-top:12px}
+.formula-day{display:grid;grid-template-rows:auto 58px auto;justify-items:center;gap:3px;font-size:.75rem;color:var(--muted)}
+.formula-day-track{height:58px;width:min(19px,80%);background:var(--track);border-radius:5px;display:flex;align-items:end;overflow:hidden}
+.formula-day-track i{width:100%;background:#687ef5;border-radius:5px}
+.formula-weak{margin-bottom:0}
+.formula-weak li .meta{margin-left:.55em;white-space:nowrap}
+.formula-mode-nav{position:relative}
+.formula-card h2{margin-top:4px;overflow-wrap:anywhere}
+.formula-card-heading>div{min-width:0;flex:1 1 150px}
+.formula-card-heading>button{flex:none}
+.formula-card details{margin-top:13px;border-top:1px solid var(--line);padding-top:10px}
+.formula-card summary{width:fit-content;max-width:100%;color:var(--accent);padding:4px 0}
+.formula-detail-body{margin-top:12px}
+.formula-step-output{display:grid;gap:7px}
+.formula-ratings{margin-top:8px}
+.formula-swipe{display:block;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.formula-swipe .math-display{display:block;overflow:visible;min-width:max-content}
+.formula-swipe .katex-display{margin:0}
+.formula-swipe .katex-display>.katex{text-align:left}
+.formula-condition{font-size:.91rem;color:var(--muted)}
+.formula-demo .plot{max-height:245px}
+#formula-print-sheet{display:none}
+@media(max-width:1120px){
+  .formula-metrics{gap:8px}
+  .formula-report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:610px){
+  .formula-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .formula-report-grid{grid-template-columns:minmax(0,1fr)}
+  .formula-mode-nav .btn,.formula-ratings .btn{min-height:44px}
+  #formula-library-root input[type=search],#formula-library-root select,#formula-library-root textarea{font-size:16px}
+  .formula-card .formula-swipe{font-size:.94rem}
+}
+@page{size:A4 portrait;margin:13mm}
+@media print{
+  body.formula-printing{background:#fff;color:#111}
+  body.formula-printing #shell,body.formula-printing #dialog,body.formula-printing #notice,body.formula-printing .skip{display:none!important}
+  body.formula-printing #formula-print-sheet{display:block}
+  #formula-print-sheet h1{font-size:23pt}
+  #formula-print-sheet h2{font-size:14pt;margin:10pt 0 5pt;break-after:avoid}
+  #formula-print-sheet h3{font-size:11pt}
+  #formula-print-sheet h3 span{font-size:9pt;font-weight:400}
+  #formula-print-sheet article{border-top:1px solid #bbb;margin-top:5pt;padding:5pt 0;break-inside:avoid}
+  #formula-print-sheet p,#formula-print-sheet .math-display{font-size:9pt}
+  #formula-print-sheet .math-display{display:block;overflow:visible}
+  #formula-print-sheet .math-inline{overflow:visible}
+  #formula-print-sheet .katex-display>.katex{text-align:left}
+}

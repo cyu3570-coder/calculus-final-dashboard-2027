@@ -1,7 +1,7 @@
 'use strict';
 const $ = (query,root=document)=>root.querySelector(query);
 const $$ = (query,root=document)=>[...root.querySelectorAll(query)];
-const names = {home:'学习总览',plan:'30 天计划',course:'七章课程',practice:'章末练习',errors:'错题本',formulas:'公式知识库',exam:'模拟考试',settings:'数据与设置'};
+const names = {home:'学习总览',plan:'30 天计划',course:'七章课程',practice:'章末练习',errors:'错题本',formulas:'公式知识库','formula-library':'公式速览',exam:'模拟考试',settings:'数据与设置'};
 const paths = {
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',plan:'M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16 M8 15h2 M14 15h2',
  course:'M3 5c4-1 7 0 9 2v14c-2-2-5-3-9-2z M21 5c-4-1-7 0-9 2v14c2-2 5-3 9-2z',practice:'M4 4h16v17H4z M8 8h8 M8 12h8 M8 16h5',
@@ -19,7 +19,7 @@ const math = (tex,display=false)=>{
 };
 const rich = x=>String(x??'').split(/\$(.+?)\$/g).map((p,i)=>i%2?math(p):esc(p)).join('');
 const key='calculus-final-v1';
-const empty=()=>({version:1,theme:'light',mastery:{},daily:{},targets:[60,90,30],answers:{},wrong:{},favorites:[],custom:[],exams:[],active:null});
+const empty=()=>({version:1,theme:'light',mastery:{},daily:{},targets:[60,90,30],answers:{},wrong:{},favorites:[],custom:[],exams:[],active:null,formulaStudy:freshFormulaState()});
 let storageProblem=false;
 let state=empty();
 function save() {
@@ -105,7 +105,7 @@ function updatePlot(el,event){
     drawing=curve(graph(f))+dot(0,values.y)+dot(values.x,f(values.x));
     message=`y(0) = ${values.y}，y(${values.x}) ≈ ${decimals(f(values.x))}。初值决定整个解曲线。`;
   }
-  const id='clip-'+kind;
+  const id='clip-'+(el.dataset.plotId||kind);
   $('.plot-root',el).innerHTML=`<svg class="plot" role="img" aria-label="${esc(message)}" viewBox="0 0 585 255"><defs><clipPath id="${id}"><rect x="45" y="32" width="518" height="191"/></clipPath></defs>${grid}<g clip-path="url(#${id})">${bot<=0&&top>=0?`<path d="M45 ${Y(0)}H563" stroke="var(--dim)"/>`:''}${drawing}</g>${label(564,243,'x')}${label(32,23,'y')}</svg>`;
   $('.plot-info',el).textContent=message;
 }
@@ -306,7 +306,7 @@ function settings(){
   return heading('数据与设置','学习状态、作答、错题、收藏和成绩保存在当前浏览器。')+
     `<div class="stack"><section class="panel"><h2>学习目标</h2><p class="spaced">知识学习 ${state.targets[0]} 分钟 · 习题训练 ${state.targets[1]} 分钟 · 错题复盘 ${state.targets[2]} 分钟</p><div class="actions spaced">${btn('调整目标','targets','','subtle')}</div></section>
     <section class="panel"><h2>导出与备份</h2><p class="spaced muted">CSV 便于查看每天的用时和任务。JSON 包含完整学习记录，可在另一台设备恢复。</p><div class="actions spaced">${btn('导出学习记录 CSV','csv')}${btn('下载完整备份 JSON','backup','', 'subtle')}</div></section>
-    <section class="panel"><h2>恢复备份</h2><p class="spaced muted">只读取本网站生成的 JSON 文件。确认后会替换当前浏览器的学习记录。</p><form class="stack spaced" data-form="prepareRestore">${field('选择 JSON 备份','<input name="backup" type="file" accept=".json,application/json" required>')}<div>${submit('检查备份并继续')}</div></form></section></div>`;
+    <section class="panel"><h2>恢复备份</h2><p class="spaced muted">只读取本网站生成的 JSON 文件。确认后会替换当前浏览器的学习记录。旧版备份会保留已有的公式学习记录。</p><form class="stack spaced" data-form="prepareRestore">${field('选择 JSON 备份','<input name="backup" type="file" accept=".json,application/json" required>')}<div>${submit('检查备份并继续')}</div></form></section>${formulaSettings()}</div>`;
 }
 function download(filename,content,type){
   const url=URL.createObjectURL(new Blob([content],{type}));
@@ -319,6 +319,8 @@ function downloadCsv(){
   download('高数学习记录-'+studyDate()+'.csv','\ufeff'+all.map(row=>row.join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 let pendingRestore=null;
+let pendingFormulaRestore=null;
+let preserveFormulaOnRestore=false;
 function targetsDialog(){
   dialog('调整每日目标',`<form class="stack" data-form="targets"><div class="form-grid">${['知识学习','习题训练','错题复盘'].map((s,i)=>field(s+'（分钟）',`<input type="number" name="t${i}" min="0" max="720" required value="${state.targets[i]}">`)).join('')}</div><div>${submit('保存目标')}</div></form>`);
 }
@@ -376,8 +378,9 @@ document.addEventListener('click',ev=>{
     case 'csv': downloadCsv();break;
     case 'backup': download('高数学习备份-'+studyDate()+'.json',JSON.stringify(state,null,2),'application/json');break;
     case 'confirmRestore': {
-      if(!pendingRestore)break;
-      try {localStorage.setItem(key,JSON.stringify(pendingRestore));state=pendingRestore;storageProblem=false;pendingRestore=null;closeDialog();rerender();toast('学习记录已恢复。');}
+      if(!pendingRestore&&!pendingFormulaRestore)break;
+      const restored=pendingFormulaRestore?{...state,formulaStudy:pendingFormulaRestore}:preserveFormulaOnRestore?{...pendingRestore,formulaStudy:state.formulaStudy}:pendingRestore;
+      try {localStorage.setItem(key,JSON.stringify(restored));state=restored;storageProblem=false;pendingRestore=null;pendingFormulaRestore=null;closeDialog();rerender();toast('学习记录已恢复。');}
       catch {toast('当前浏览器空间不足，备份未替换现有记录。');}
       break;
     }
@@ -500,11 +503,27 @@ document.addEventListener('submit',async ev=>{
     }
     case 'prepareRestore': {
       const file=fd.get('backup');
+      pendingFormulaRestore=null;
       try{
         if(file.size>5500000)throw Error('备份文件过大');
-        pendingRestore=restore(JSON.parse(await file.text()));
+        const data=JSON.parse(await file.text());
+        pendingRestore=restore(data);
+        preserveFormulaOnRestore=!Object.hasOwn(data,'formulaStudy');
         dialog('确认恢复备份',`<p class="muted">备份含 ${Object.keys(pendingRestore.daily).length} 天学习记录、${Object.keys(pendingRestore.wrong).length} 道错题及 ${pendingRestore.exams.length} 次考试。恢复会替换当前浏览器记录。</p><div class="actions spaced">${btn('取消','close')}${btn('恢复此备份','confirmRestore','','primary')}</div>`);
       }catch{pendingRestore=null;toast('无法读取该文件，请选择本网站导出的有效 JSON 备份。');}break;
+    }
+    case 'prepareFormulaRestore': {
+      const file=fd.get('backup');
+      pendingRestore=null;
+      try{
+        if(file.size>5500000)throw Error('备份文件过大');
+        const data=JSON.parse(await file.text());
+        assert(plain(data)&&data.version===1&&data.kind==='calculus-formula-study');
+        const imported=restoreFormulaState(data.formulaStudy);
+        pendingFormulaRestore=imported;
+        dialog('确认恢复公式学习记录',`<p class="muted">备份含 ${Object.keys(imported.records).length} 张公式的学习记录。恢复会替换当前的公式收藏和复习记录，保留其他学习数据。</p><div class="actions spaced">${btn('取消','close')}${btn('恢复此备份','confirmRestore','','primary')}</div>`);
+      }catch{pendingFormulaRestore=null;toast('无法读取该文件，请选择公式学习 JSON 备份。');}
+      break;
     }
   }
 });
@@ -557,6 +576,7 @@ function restore(s){
     return e;
   }
   ret.exams=s.exams.map(checkExam);ret.active=s.active?checkExam(s.active):null;
+  if(Object.hasOwn(s,'formulaStudy'))ret.formulaStudy=restoreFormulaState(s.formulaStudy);
   return ret;
 }
 const studyDate=(time=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(time);
@@ -596,17 +616,18 @@ function closeDialog(){if($('#dialog').open)$('#dialog').close();}
 function rerender(){draw(false);}
 function draw(go=true) {
   const hash=location.hash.slice(1);
+  syncFormulaRoute(hash,lastHash);
   route=hash.split('/');
   const page=Object.hasOwn(names,route[0])?route[0]:'home';
   document.documentElement.dataset.theme=state.theme;
-  const navItem=k=>`<a href="#${k}" ${page===k?'aria-current="page"':''}>${icon(k)}${names[k]}</a>`;
+  const navItem=k=>`<a href="#${k}" ${page===k?'aria-current="page"':''}>${icon(k==='formula-library'?'formulas':k)}${names[k]}</a>`;
   $('#sidebar').classList.remove('open');
   $('#sidebar').innerHTML=`<a class="brand" href="#home"><span class="brand-symbol" aria-hidden="true">∫</span><span><strong>高数期末速通</strong><small>30 天学习计划</small></span></a>
   <div class="nav-label">学习</div><nav aria-label="学习导航" class="nav">${['home','plan','course','practice'].map(navItem).join('')}</nav>
-  <div class="nav-label">复习与测评</div><nav aria-label="复习导航" class="nav">${['errors','formulas','exam'].map(navItem).join('')}</nav>
+  <div class="nav-label">复习与测评</div><nav aria-label="复习导航" class="nav">${['errors','formulas','formula-library','exam'].map(navItem).join('')}</nav>
   <div class="sidebar-bottom"><nav aria-label="设置" class="nav">${navItem('settings')}</nav><div class="local-note">${storageProblem?'请检查本机存储':'学习记录保存在本机'}</div></div>`;
   $('#bar').innerHTML=`<div class="row">${btn(icon('menu')+'<span class="sr-only">菜单</span>','menu','','icon-only mobile-menu')}<span class="topbar-label">${names[page]}</span></div><div class="header-actions"><span class="meta topdate">${studyDate().replaceAll('-',' / ')}</span>${btn(icon(state.theme==='light'?'moon':'sun')+`<span class="sr-only">切换${state.theme==='light'?'深色':'浅色'}模式</span>`,'theme','','icon-only')}</div>`;
-  const views={home,planView,course,practice,errors,formulas,exam,settings};
+  const views={home,planView,course,practice,errors,formulas,'formula-library':formulaLibraryView,exam,settings};
   const view=page==='plan'?'planView':page;
   $('#main').innerHTML=views[view]()+`<footer>同济大学数学科学学院编《高等数学》第八版·上册 · ISBN 978-7-04-058981-8</footer>`;
   if(go&&hash!==lastHash){window.scrollTo(0,0);$('#main').focus({preventScroll:true});}
@@ -646,7 +667,8 @@ function home(){
   <div class="stats">${stat('home','总学习进度',`${Math.round(100*totals.done/totals.total)}%`,bar(totals.done,totals.total,'总学习进度'))}${stat('clock','累计学习时长',`${fmt(minutes)}<small>分钟</small>`,'<span class="meta">已登记的学习时长</span>')}${stat('course','已完成章节',`${done}<small>/ 7 章</small>`,`<span class="meta">已掌握 ${totals.done} / ${totals.total} 知识点</span>`)}${stat('flame','连续学习',`${streak()}<small>天</small>`,'<span class="meta">按有学习记录的日期统计</span>')}</div>
   <div class="home-main"><section class="panel"><div class="section-head"><div><h2>今日学习</h2><div class="meta">${p?`第 ${p.i+1} 天 · ${dateLabel(today)}`:dateLabel(today)}</div></div><span class="pill">${daily.tasks.filter(Boolean).length} / 3 已完成</span></div>${taskList(today)}<div class="tip"><strong>学习建议</strong> ${p?.tip||'按章节回顾薄弱内容，保持错题复盘习惯。'}</div></section>
   <section class="panel"><div class="section-head"><h2>学习时长</h2>${btn('记录时长','log',today,'subtle')}</div><div class="time-sum"><strong>${daily.minutes}</strong><span class="muted small">/ ${goal} 分钟目标</span></div>${bar(daily.minutes,goal,'今日学习时长')}<div class="chart" role="img" aria-label="${week.map(d=>dateLabel(d)+' '+dayInfo(d).minutes+'分钟').join('，')}">${week.map(d=>`<div class="chart-cell"><div class="chart-slot" title="${dateLabel(d)} ${dayInfo(d).minutes} 分钟"><span style="height:${100*dayInfo(d).minutes/cap}%"></span></div><span>${d.slice(8)}</span></div>`).join('')}</div></section></div>
-  <section><div class="section-head"><h2>七章学习进度</h2><a class="small" href="#course">查看课程目录</a></div>${chapterCards()}</section>`;
+  ${formulaDashboard()}
+  <section class="spaced"><div class="section-head"><h2>七章学习进度</h2><a class="small" href="#course">查看课程目录</a></div>${chapterCards()}</section>`;
 }
 function planView(){
   const today=studyDate();

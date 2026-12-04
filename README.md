@@ -2,6 +2,8 @@
 
 适用于同济《高等数学》第八版上册的 30 天复习网站。默认计划覆盖 2026 年 12 月 4 日至 2027 年 1 月 2 日，考试日期为 2027 年 1 月 3 日，以北京时间计算。
 
+当前版本 **V1.1 — Formula Library**。详见[更新日志](CHANGELOG.md)。
+
 ## 本地运行
 
 安装 Python 3 后，在本文件所在目录执行：
@@ -21,6 +23,8 @@ python -m http.server 8080 --bind 127.0.0.1 --directory docs
 | `docs/app.js` | 导航、学习记录、练习、错题、公式、模拟考试、备份与恢复 |
 | `docs/content.js` | 七章课程正文 |
 | `docs/catalog.js` | 题目目录、练习题库和 30 天计划 |
+| `docs/formula-content.js` | 七章公式卡、课节关联与题型索引 |
+| `docs/formula-library.js` 和 `docs/formula-library.css` | 公式模式、演示、复习计划、统计及打印 |
 | `docs/katex/` | 随站点提供的 KaTeX 0.16.22、字体与许可证 |
 | `docs/.nojekyll` | 让 GitHub Pages 直接发布静态文件 |
 
@@ -42,6 +46,7 @@ python -m http.server 8080 --bind 127.0.0.1 --directory docs
 - 学习记录保存在原有 `localStorage` 键 `calculus-final-v1` 下，备份结构仍为 `version: 1`。包含知识点掌握状态、每日时长、作答、错题、自录题、公式收藏和模拟考试记录。
 - 浏览器按站点地址隔离数据。能访问旧地址时，在旧站点的「数据与设置」下载完整 JSON，再在新站点选择该文件，检查后确认恢复。确认恢复会替换新站点在当前浏览器里的记录。
 - 已下载的原版 JSON 也可直接导入。CSV 用于查看日常打卡和用时，跨设备恢复使用完整 JSON。
+- V1.1 的完整 JSON 增加了 `formulaStudy` 字段。在「数据与设置」也可只导出或恢复公式学习 JSON。恢复 V1.0 完整备份时会保留当前公式记录，恢复公式专用备份时会保留其他学习数据。
 - 学习数据不会上传到静态托管平台。普通浏览窗口保存的进度与隐私浏览窗口独立。
 
 ## 验收
